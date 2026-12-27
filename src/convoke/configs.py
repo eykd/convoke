@@ -9,7 +9,7 @@ from collections.abc import Sequence
 from inspect import isabstract
 from pathlib import Path
 from types import GenericAlias
-from typing import Any, Callable, Type, TypeVar, Union, _UnionGenericAlias
+from typing import Any, Callable, Type, TypeVar, Union, _UnionGenericAlias, get_type_hints
 
 import funcy as fn
 from funcy import omit
@@ -108,10 +108,7 @@ def get_sequence_type(the_type: Type[Sequence]) -> Callable[[str], Any]:
 
 
 def get_casting_type(name: str, the_type: Type) -> Callable[[str], Any]:
-    """Determine a casting type from a type annotation.
-
-    FIXME: This doesn't work with string annotations yet.
-    """
+    """Determine a casting type from a resolved type annotation."""
     if isinstance(the_type, _UnionGenericAlias):
         # i.e. Optional[<type>]
         # One of the args is None, the other is a type:
@@ -217,6 +214,13 @@ def configclass(cls):
     all fields are keyword-only. If slots is true, a new class with a
     __slots__ attribute is returned.
     """
+    # Resolve postponed types before dataclass creates the fields. Type hints
+    # include base classes, so only replace this class's own annotations.
+    annotations = inspect.get_annotations(cls)
+    if any(isinstance(value, str) for value in annotations.values()):
+        hints = get_type_hints(cls, include_extras=True)
+        cls.__annotations__ = {name: hints[name] for name in annotations}
+
     return dc.dataclass(
         cls,
         init=True,
