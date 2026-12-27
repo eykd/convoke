@@ -685,11 +685,7 @@ class TestConfigForwardRefs:
         class Config(BaseConfig):
             FOO: "tuple[int]" = env_field()
 
-        with pytest.raises(TypeError):
-            # FIXME: We actually can't handle forward refs yet. :(
-            Config()
-
-        # assert config.FOO == 10
+        assert Config().FOO == (10,)
 
 
 class TestReportSettings:
